@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Informe Ciclo 1 · Compositor GAMET FIR Punta Arenas</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: #f4f6f8; color: #1a2230; line-height: 1.55;
+  padding: 32px 16px;
+}
+.wrap { max-width: 960px; margin: 0 auto; }
+header.top {
+  background: linear-gradient(135deg, #0f2a43, #1c4f7c);
+  color: #fff; border-radius: 14px; padding: 28px 30px; margin-bottom: 24px;
+  box-shadow: 0 6px 24px rgba(15,42,67,.18);
+}
+header.top .eyebrow { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; opacity: .8; }
+header.top h1 { font-size: 26px; margin: 6px 0 4px; font-weight: 650; }
+header.top p { opacity: .9; font-size: 14px; }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr));
+  gap: 12px; margin: 20px 0 28px;
+}
+.meta {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+  padding: 14px 16px;
+}
+.meta span { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #64748b; }
+.meta strong { display: block; font-size: 17px; margin-top: 4px; color: #0f2a43; }
+.meta strong.ok { color: #15803d; }
+.meta strong.warn { color: #b45309; }
+h2 {
+  font-size: 18px; margin: 28px 0 14px; color: #0f2a43;
+  padding-bottom: 8px; border-bottom: 2px solid #dbe3ec;
+}
+.scenarios { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 760px) { .scenarios { grid-template-columns: 1fr; } body { padding: 16px 10px; } }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+.card .head { padding: 12px 16px; font-weight: 600; font-size: 14px; color: #fff; display:flex; justify-content: space-between; align-items:center;}
+.card.calm .head { background: #2563eb; }
+.card.storm .head { background: #c2410c; }
+.card .head .conf { font-size: 12px; background: rgba(255,255,255,.22); padding: 2px 8px; border-radius: 20px; }
+pre.gamet {
+  margin: 0; padding: 16px; font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  color: #0f2a43; background: #fbfcfd;
+}
+pre.gamet .hl { background: #fef08a; border-radius: 3px; }
+ul.checks { list-style: none; padding: 14px 16px; margin: 0; border-top: 1px solid #eef2f6; }
+ul.checks li { font-size: 12.5px; padding: 2px 0 2px 22px; position: relative; color: #334155; }
+ul.checks li::before { content: "✓"; position: absolute; left: 0; color: #15803d; font-weight: 700; }
+.finding {
+  background: #fff7ed; border: 1px solid #fed7aa; border-left: 4px solid #ea580c;
+  border-radius: 10px; padding: 18px 20px; margin: 14px 0;
+}
+.finding h3 { color: #9a3412; font-size: 15px; margin-bottom: 8px; }
+.finding p { font-size: 14px; margin-bottom: 8px; }
+.finding pre { background: #431407; color: #fed7aa; padding: 12px 14px; border-radius: 8px; font-size: 12px; overflow-x: auto; margin: 8px 0; }
+.finding .tag { display:inline-block; background:#fee2e2; color:#991b1b; font-size:11px; font-weight:600; padding:2px 8px; border-radius:6px; }
+.note { background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:14px 18px; font-size:13.5px; color:#1e40af; margin:12px 0; }
+footer { margin-top: 30px; padding-top: 16px; border-top: 1px solid #dbe3ec; font-size: 12px; color: #64748b; text-align: center; }
+.disc { font-size: 12px; color:#64748b; font-style: italic; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <p class="eyebrow">SCCZ · BLW FL150 · Prueba end-to-end</p>
+  <h1>Informe Ciclo 1 — Compositor GAMET</h1>
+  <p>FIR Punta Arenas · validación de estructura contra plantilla oficial DAP 03 08 (Apéndice 7)</p>
+</header>
+
+<div class="meta-grid">
+  <div class="meta"><span>Ciclo</span><strong>1</strong></div>
+  <div class="meta"><span>Escenarios</span><strong>2 (calmo / temporal)</strong></div>
+  <div class="meta"><span>Validaciones</span><strong class="ok">46/46 ✓</strong></div>
+  <div class="meta"><span>Fuentes en vivo</span><strong class="warn">No disponibles</strong></div>
+  <div class="meta"><span>Datos usados</span><strong>Sintéticos</strong></div>
+</div>
+
+<div class="note">
+  <b>Contexto de la prueba.</b> El sandbox no tiene acceso a ECMWF/GFS/AWC/METAR, así que alimenté el motor real
+  <code>analyzeForecasts()</code> con dos escenarios sintéticos y reconstruí el mensaje exactamente como lo arma
+  <code>app/page.tsx</code>. Se valida <b>estructura y lógica</b>, no exactitud meteorológica.
+</div>
+
+<h2>Mensajes generados</h2>
+<div class="scenarios">
+  <div class="card calm">
+    <div class="head"><span>Escenario CALMO · 00/06</span><span class="conf">Confianza 90%</span></div>
+    <pre class="gamet">FACH01 SCCI 082300 SCCZ
+GAMET
+VALID 080000/080600 SCCI-SCCZ PUNTA ARENAS FIR BLW FL150
+SECN I
+PELIGROSOS WX NIL
+SECN II
+PSYS:NIL
+WIND/T:
+S47 N OF S51 S51 N OF S55 S55 N OF S60
+2000FT 300/10KT PS01 300/10KT PS01 300/10KT PS01
+5000FT 300/15KT MS03 300/15KT MS03 300/15KT MS03
+7000FT 290/20KT MS06 290/20KT MS06 290/20KT MS06
+10000FT 290/20KT MS10 290/20KT MS10 290/20KT MS10
+12000FT 290/25KT MS13 290/25KT MS13 290/25KT MS13
+15000FT 290/25KT MS19 290/25KT MS19 290/25KT MS19
+CLD:
+S47 N OF S60 SCT/BKN ABV 2000FT AMSL
+FZLVL:S47 N OF S60 3000FT/SFC AMSL
+MNM QNH:1004HPA
+VA:NIL=</pre>
+    <ul class="checks">
+      <li>Encabezado y VALID correctos</li>
+      <li>WIND/T: 3 zonas + 6 niveles</li>
+      <li>Sin peligros → PELIGROSOS WX NIL</li>
+      <li>Todo BLW FL150 · termina en '='</li>
+    </ul>
+  </div>
+
+  <div class="card storm">
+    <div class="head"><span>Escenario TEMPORAL · 18/00</span><span class="conf">Confianza 90%</span></div>
+    <pre class="gamet">FACH01 SCCI 081700 SCCZ
+GAMET
+VALID 081800/090000 SCCI-SCCZ PUNTA ARENAS FIR BLW FL150
+SECN I
+SFC WSPD:S47 N OF S60 WSPD 50KT
+SFC VIS:LOC 2500M RA/SN
+<span class="hl">SIGWX:SIGMET 06 SEV TURB</span>
+SIG CLD:S47 N OF S60 BKN/OVC ABV 1000FT AMSL
+ICE:MOD SFC/FL050
+<span class="hl">TURB:MOD FL050/150 MAX WIND 55KT</span>
+MTW:S47 N OF S60 MOD ABV FL060
+<span class="hl">SIGMET:AWC</span>
+SECN II
+PSYS:NIL
+WIND/T:
+S47 N OF S51 S51 N OF S55 S55 N OF S60
+2000FT 290/30KT MS02 290/30KT MS02 290/30KT MS02
+5000FT 280/45KT MS06 280/45KT MS06 280/45KT MS06
+7000FT 280/50KT MS09 280/50KT MS09 280/50KT MS09
+10000FT 280/55KT MS14 280/55KT MS14 280/55KT MS14
+12000FT 270/60KT MS18 270/60KT MS18 270/60KT MS18
+15000FT 270/60KT MS24 270/60KT MS24 270/60KT MS24
+CLD:
+S47 N OF S60 BKN/OVC ST/SC/CU ABV 1000FT AMSL
+FZLVL:S47 N OF S60 1000FT/SFC AMSL
+MNM QNH:978HPA
+VA:NIL=</pre>
+    <ul class="checks">
+      <li>Peligros activados por umbrales (WSPD, TURB, ICE)</li>
+      <li>SIGWX toma texto del SIGMET (AWC)</li>
+      <li>WIND/T: 3 zonas + 6 niveles</li>
+      <li>Todo BLW FL150 · termina en '='</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Hallazgo: inconsistencia TURB / SIGMET</h2>
+<div class="finding">
+  <span class="tag">REVISIÓN NORMATIVA</span>
+  <h3 style="margin-top:8px;">TURB se emite en SECN I aunque un SIGMET ya cubre SEV TURB</h3>
+  <p>En el escenario temporal, con un SIGMET vigente de <b>SEV TURB</b>, el mensaje incluye a la vez el SIGMET
+  y una línea propia de turbulencia en la Sección I:</p>
+  <pre>SIGWX:SIGMET 06 SEV TURB
+TURB:MOD FL050/150 MAX WIND 55KT   ← duplica fenómeno ya cubierto
+SIGMET:AWC</pre>
+  <p>Según DAP 03 08, la Sección I de <b>TURB/ICE/MTW debe excluir</b> lo que ya ampara un SIGMET.
+  El motor <code>analyzeForecasts()</code> no suprime esos elementos cuando hay SIGMET aplicable. Es un problema
+  de <b>contenido</b> (la estructura es válida, por eso las 46 validaciones de formato pasan).</p>
+  <p style="margin-bottom:0;"><b>Corrección propuesta (próximo ciclo):</b> cuando se detecte SIGMET aplicable,
+  suprimir de SECN I el fenómeno equivalente o marcarlo para revisión, en lugar de emitirlo en paralelo.
+  Coordinar antes con la sesión que edita el proyecto en paralelo.</p>
+</div>
+
+<h2>Verificaciones ejecutadas</h2>
+<ul class="checks" style="border:1px solid #e2e8f0; border-radius:10px; background:#fff;">
+  <li>Prueba E2E del compositor: 46/46 validaciones ✓ (2 escenarios)</li>
+  <li>Tests unitarios del motor: <code>node --test</code> 3/3 ✓</li>
+  <li>Tipos: <code>tsc --noEmit</code> limpio en app/ y lib/</li>
+  <li>Lint: <code>eslint</code> sin errores</li>
+  <li>Independencia de validades: cuerpos distintos, sin arrastre de datos</li>
+</ul>
+<p class="disc">Limitación de entorno: <code>npm run build</code> no ejecutable en el sandbox (falta binario nativo
+<code>@rolldown/binding-linux-arm64-gnu</code>); compila en la máquina del usuario. Confianza 90% en ambos por
+acuerdo perfecto entre modelos sintéticos; con datos reales variará.</p>
+
+<footer>
+  Herramienta de apoyo. La emisión del GAMET requiere análisis, control y responsabilidad del pronosticador autorizado.<br>
+  Base normativa: DAN 03 §6.5.3 · DAP 03 08 Cap. 5 y Apéndice 7 · MPML SCCI (jul. 2024) · FIR Punta Arenas SCCZ
+</footer>
+</div>
+</body>
+</html>

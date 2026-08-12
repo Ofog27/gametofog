@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compositor GAMET · FIR Punta Arenas (SCCZ)</title>
+<style>
+:root{--navy:#1f3a4d;--orange:#e07a3f;--line:#d6e0e4;--paper:#f4f8f9;--ink:#233;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--navy);background:#eef3f5}
+h1,h2,h3{margin:0}
+.topbar{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,4vw,60px);background:var(--navy);color:#fff}
+.topbar .mark{width:30px;height:30px;display:grid;place-items:center;background:var(--orange);border-radius:6px;font-size:15px}
+.topbar strong{display:block;font-size:13px;letter-spacing:.08em}
+.topbar span{font-size:10px;opacity:.8}
+.top-status{margin-left:auto;font-size:10px;letter-spacing:.1em;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:3px}
+.hero{display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap;padding:26px clamp(16px,4vw,60px);background:#fff;border-bottom:1px solid var(--line)}
+.hero .eyebrow{font-size:10px;letter-spacing:.15em;color:var(--orange);margin:0 0 6px;font-weight:700}
+.hero h1{font-size:24px}
+.hero p{color:#5b7078;font-size:12px;max-width:460px}
+.hero-rule{display:flex;flex-direction:column;gap:3px;padding-left:22px;border-left:3px solid var(--orange);min-width:220px}
+.hero-rule .lbl{font-size:9px;letter-spacing:.12em;color:#7b8d94}
+.hero-rule strong{font-size:22px;font-family:ui-monospace,Menlo,monospace}
+.hero-rule small{font-size:9px;color:#7b8d94}
+.hero-rule button{margin-top:8px}
+.workspace{display:grid;grid-template-columns:1fr 380px;gap:16px;padding:16px clamp(12px,3vw,48px) 40px;align-items:start}
+.editor{display:flex;flex-direction:column;gap:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:6px;padding:20px}
+.sect{display:flex;gap:12px;margin-bottom:14px}
+.sect>span{width:28px;height:28px;flex:0 0 auto;display:grid;place-items:center;background:var(--paper);border:1px solid var(--line);border-radius:5px;font-size:12px;font-weight:700}
+.sect h2{font-size:14px}
+.sect p{margin:2px 0 0;font-size:11px;color:#7b8d94}
+.apg-panel{border-left:3px solid var(--navy)}
+.gramet-panel{border-left:3px solid var(--orange)}
+.date-row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+label.fld{display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:600;color:#5b7078}
+label.fld input,label.fld textarea,.psys-field input{font-family:ui-monospace,Menlo,monospace;font-size:11px;padding:8px 10px;border:1px solid #c6d5da;border-radius:3px;background:#fbfcfd;color:var(--navy);width:100%;resize:vertical}
+.valid-code{display:flex;flex-direction:column;gap:2px;padding:8px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px}
+.valid-code span{font-size:8px;letter-spacing:.1em;color:#7b8d94}
+.valid-code strong{font-size:16px;font-family:ui-monospace,Menlo,monospace}
+.slot-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot-grid button{padding:10px 6px;border:1px solid #c6d5da;border-radius:4px;background:#fff;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--navy)}
+.slot-grid button small{font-size:8px;font-weight:400;color:#7b8d94}
+.slot-grid button.sel{border-color:var(--orange);background:#fdf2ec;color:var(--orange)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 .full,.psys-field{grid-column:1/-1}
+.psys-field{display:flex;flex-direction:column;gap:7px}
+.psys-field>span{font-size:10px;font-weight:600;color:#5b7078}
+.acts{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.acts small{color:#7b8d94;font-size:9px;flex:1 1 100%}
+button.sec,a.sec{display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:3px;font-size:10px;font-weight:700;text-decoration:none;color:var(--navy);background:#fff;border:1px solid #c6d5da;cursor:pointer}
+button.sec:hover,a.sec:hover{border-color:var(--orange);color:var(--orange)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hint{margin-top:12px;font-size:9px;line-height:1.5;color:#758990;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:9px 11px}
+.hint b{color:var(--navy)}
+textarea.ref{width:100%;min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:10px;padding:10px;border:1px solid #c6d5da;border-radius:3px;background:#fbfcfd}
+.aside{position:sticky;top:14px;background:var(--navy);border-radius:6px;overflow:hidden;color:#dce6ea}
+.aside .head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.12)}
+.aside .head strong{font-size:12px;color:#fff}
+.aside .head span{font-size:8px;letter-spacing:.12em;opacity:.7}
+pre{margin:0;padding:14px 16px;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;line-height:1.5;white-space:pre-wrap;color:#eaf1f4}
+.compare{display:grid;grid-template-columns:1fr 1fr}
+.compare .col{border-right:1px solid rgba(255,255,255,.12)}
+.compare .tag{display:block;padding:6px 12px;font-size:8px;font-weight:700;letter-spacing:.06em;color:#fff}
+.compare .col.ref .tag{background:#5b7078}.compare .col.prop .tag{background:var(--orange)}
+.audit{padding:14px 16px;background:#17303f;font-size:9px}
+.audit h3{font-size:10px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;color:#fff}
+.crow{display:flex;justify-content:space-between;gap:10px;margin:7px 0}
+.crow small{color:#9fb3bc;font-size:8px;display:block}
+.crow .sc.good{color:#5fd0a8}.crow .sc.mid{color:#e6b566}.crow .sc.low{color:#e78d7e}
+.warn{color:#e6b566;border-left:2px solid #d89b42;padding-left:8px;margin:6px 0;line-height:1.4}
+.rev{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:9px;font-weight:700;color:#fff}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:14px 16px}
+.actions button{min-height:42px;border-radius:3px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid}
+.pri{color:#fff;background:var(--orange);border-color:var(--orange)}
+.disc{padding:0 16px 16px;font-size:9px;color:#9fb3bc;line-height:1.5}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.aside{position:static}.compare{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="mark">◈</div><div><strong>COMPOSITOR GAMET</strong><span>FIR Punta Arenas · SCCZ</span></div><div class="top-status" id="topStatus">LISTO</div></div>
+<div class="hero">
+<div><p class="eyebrow">PRODUCTO DE APOYO</p><h1>Propuesta de mensaje GAMET</h1><p>Análisis multifuente (Open-Meteo ECMWF + GFS) para SCCZ PUNTA ARENAS FIR BLW FL150. Requiere validación de pronosticador autorizado antes de emisión.</p></div>
+<div class="hero-rule"><span class="lbl">CIERRE DE EMISIÓN</span><strong id="deadline">—</strong><small id="passedWarn"></small><button class="pri" style="min-height:40px;padding:0 14px" id="genBtn" onclick="generateProposal()">Generar GAMET requerido</button></div>
+</div>
+<div class="workspace">
+<div class="editor">
+<div class="panel">
+<div class="sect"><span>1</span><div><h2>Validez requerida</h2><p>Fecha y bloque de validez (00/06, 06/12, 12/18, 18/00 UTC). Propuesta independiente por bloque.</p></div></div>
+<div class="date-row">
+<label class="fld">FECHA (YYYYMMDD)<input id="dateInput" type="text" placeholder="20260808"></label>
+<div class="valid-code"><span>VALIDEZ</span><strong id="slotCode">00/06</strong></div>
+</div>
+<div class="slot-grid" id="slotGrid">
+<button data-slot="00/06" onclick="selectSlot('00/06')">00/06<small>00→06 UTC</small></button>
+<button data-slot="06/12" onclick="selectSlot('06/12')">06/12<small>06→12 UTC</small></button>
+<button data-slot="12/18" onclick="selectSlot('12/18')">12/18<small>12→18 UTC</small></button>
+<button data-slot="18/00" onclick="selectSlot('18/00')">18/00<small>18→00 UTC</small></button>
+</div>
+</div>
+<div class="panel">
+<div class="sect"><span>2</span><div><h2>SECN I · Fenómenos peligrosos</h2><p>Solo fenómenos no cubiertos por SIGMET. Campo vacío = se omite. Sin peligros = PELIGROSOS WX NIL.</p></div></div>
+<div class="grid2">
+<label class="fld">SFC WSPD<input id="fSfcWind" type="text" placeholder="E OF W110 050/40KT"></label>
+<label class="fld">SFC VIS<input id="fSfcVis" type="text" placeholder="N OF N51 3000M BR"></label>
+<label class="fld">SIGWX<input id="fSigwx" type="text" placeholder="ISOL TS"></label>
+<label class="fld">MT OBSC<input id="fMtObsc" type="text" placeholder="W OF W072 MT PASSES"></label>
+<label class="fld">SIG CLD<input id="fSigCld" type="text" placeholder="OCNL TCU 1500/8000FT AGL"></label>
+<label class="fld">ICE (engelamiento)<input id="fIce" type="text" placeholder="MOD FL050/100"></label>
+<label class="fld">TURB<input id="fTurb" type="text" placeholder="MOD FL050/100"></label>
+<label class="fld">MTW (onda orográfica)<input id="fMtw" type="text" placeholder="MOD ABV FL080"></label>
+<label class="fld full">SIGMET APPLICABLE<input id="fSigmet" type="text" placeholder="NIL / 3, A5"></label>
+</div>
+</div>
+<div class="panel">
+<div class="sect"><span>3</span><div><h2>SECN II · Información obligatoria</h2><p>Todos los elementos son obligatorios (M) en la plantilla DAP 03 08.</p></div></div>
+<div class="grid2">
+<div class="psys-field"><span>PSYS — centros y frentes de presión (M)</span>
+<div class="acts">
+<a id="foremapLink" class="sec" href="#" target="_blank" rel="noopener">Abrir foremap sinóptico ↗</a>
+<button class="sec" onclick="estimatePsys()" id="psysBtn">Estimar centros (modelo)</button>
+<small id="psysStatus"></small>
+</div>
+<input id="psysInput" type="text" placeholder="N5130 W07000 L 1004HPA MOV NE 25KT">
+<small>Frentes: análisis manual en el foremap. La estimación por modelo solo ubica centros L/H.</small>
+</div>
+<label class="fld full">WIND/T (M) — 2000/5000/7000/10000/12000/15000 FT<textarea id="wind" rows="8"></textarea></label>
+<label class="fld full">CLD (M)<textarea id="fCld" rows="4" placeholder="S50 N OF S55&#10;BKN SC 2500/8000FT AMSL"></textarea></label>
+<label class="fld">FZLVL — nivel de congelación (M)<input id="fFzlvl" type="text" placeholder="S47 N OF S54 5000FT S54 N OF S60 2000FT"></label>
+<label class="fld">MNM QNH (M)<input id="fQnh" type="text" placeholder="1004HPA"></label>
+<label class="fld">VA — cenizas volcánicas (M)<input id="fVa" type="text" placeholder="NIL"></label>
+</div>
+</div>
+<div class="panel gramet-panel">
+<div class="sect"><span>4</span><div><h2>Verificación TURB / ICE</h2><p>GRAMET (ruta SCHR-SCNT-SCCI-SCGZ-SCRM, punto medio de validez) + SIGWX + Ventusky FIR. Lectura visual del pronosticador.</p></div></div>
+<div class="acts"><a id="grametLink" class="sec" href="#" target="_blank" rel="noopener">Abrir GRAMET ↗</a><a class="sec" href="https://aviationweather.gov/gfa" target="_blank" rel="noopener">Abrir SIGWX/GFA ↗</a><a class="sec" href="https://www.ventusky.com/?p=-53.5;-70.5;5&l=gust&t=20260810/00" target="_blank" rel="noopener">Abrir Ventusky FIR ↗</a><small id="grametMid"></small></div>
+</div>
+<div class="panel apg-panel">
+<div class="sect"><span>5</span><div><h2>APG — Análisis y Pronóstico General</h2><p>Sinóptico + dinámico para la FIR. Horizonte MÁX 48 h. Borrador editable, no difunde.</p></div></div>
+<div class="acts"><button class="sec" onclick="generateApg()" id="apgBtn">Generar APG (48 h)</button><small id="apgStatus"></small></div>
+<textarea id="apgText" rows="10" style="margin-top:10px"></textarea>
+</div>
+<div class="panel">
+<div class="sect"><span>6</span><div><h2>GAMET de referencia</h2><p>Pegar el último GAMET vigente o plantilla DAP 03 08 para comparación visual (no copia datos).</p></div></div>
+<textarea class="ref" id="refMsg"></textarea>
+</div>
+</div>
+<div class="aside">
+<div class="head"><strong>Propuesta GAMET</strong><span>TAC · BLW FL150</span></div>
+<pre id="preview">Genera la propuesta para previsualizar el mensaje.</pre>
+<div class="compare"><div class="col ref"><span class="tag">REFERENCIA</span><pre id="refPre">—</pre></div><div class="col prop"><span class="tag">PROPUESTA</span><pre id="propPre">—</pre></div></div>
+<div class="audit"><h3>Confianza dinámica</h3><div id="confBox">Sin análisis todavía.</div><div id="warnBox"></div><label class="rev"><input type="checkbox" id="revChk"> Revisado por pronosticador</label></div>
+<div class="actions"><button class="sec" onclick="copyMsg()">Copiar</button><button class="pri" onclick="downloadTxt()">Descargar .txt</button></div>
+<div class="disc">Producto de apoyo generado por modelo. NO constituye emisión oficial. Requiere validación y firma de pronosticador autorizado.</div>
+</div>
+</div>
+<script>
+"use strict";
+/* ====== Config FIR Punta Arenas ====== */
+const ZONES = [
+  { label: "S47 N OF S51", header: "S47W074 N OF S51W072", lat: -49, lon: -73 },
+  { label: "S51 N OF S55", header: "S51W072 N OF S55W068", lat: -53, lon: -70 },
+  { label: "S55 N OF S60", header: "S55W068 N OF S60W065", lat: -57.5, lon: -66.5 },
+];
+// Altitudes GAMET (FT) y su FL. FL = ft/100 (2000FT = FL020).
+const TARGETS = [
+  { ft: 2000, fl: 20 }, { ft: 5000, fl: 50 }, { ft: 7000, fl: 70 },
+  { ft: 10000, fl: 100 }, { ft: 12000, fl: 120 }, { ft: 15000, fl: 150 },
+];
+// Niveles de presión Open-Meteo con altura ISA aprox (m) para interpolar.
+const OM_LEVELS = [
+  { hpa: 1000, h: 110 }, { hpa: 950, h: 540 }, { hpa: 925, h: 762 },
+  { hpa: 900, h: 988 }, { hpa: 850, h: 1457 }, { hpa: 800, h: 1949 },
+  { hpa: 700, h: 3012 }, { hpa: 600, h: 4206 }, { hpa: 500, h: 5574 },
+];
+const SLOTS = [
+  { id: "00/06", start: 0 }, { id: "06/12", start: 6 },
+  { id: "12/18", start: 12 }, { id: "18/00", start: 18 },
+];
+const MAX_FL = 150;
+
+// ==== CONFIGURACIÓN WINDY API ====
+// API key de Windy (cambiar si se rota). IMPORTANTE: mantener esta key privada.
+const WINDY_API_KEY = "zC5HuJdUGVW9LVyWfP5IqCb9pgXmjPbb";
+const WINDY_ENDPOINT = "https://api.windy.com/api/point-forecast/v2";
+
+/* ====== Helpers ====== */
+const pad = (n) => String(n).padStart(2, "0");
+const pad3 = (n) => String(((Math.round(n)%360)+360)%360).padStart(3, "0");
+const ymd = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}`;
+function slotStart(slot){ return SLOTS.find(s=>s.id===slot).start; }
+function midpointHour(slot){ return (slotStart(slot)+3)%24; }
+function flStr(fl){ return "FL"+pad(Math.round(fl)).padStart(3,"0"); }
+function mean(a){ const v=a.filter(x=>x!=null&&!isNaN(x)); return v.length? v.reduce((s,x)=>s+x,0)/v.length : null; }
+function toDir(u,v){ let d=Math.atan2(-u,-v)*180/Math.PI; d=(d+360)%360; return d; }
+function meanDirection(dirs, spds){
+  let x=0,y=0,n=0;
+  for(let i=0;i<dirs.length;i++){ const d=dirs[i],s=spds[i]??1; if(d==null||isNaN(d))continue; const r=d*Math.PI/180; x+=Math.sin(r)*s; y+=Math.cos(r)*s; n++; }
+  if(!n) return null; let a=Math.atan2(x,y)*180/Math.PI; return (a+360)%360;
+}
+function angleDiff(a,b){ if(a==null||b==null)return null; let d=Math.abs(a-b)%360; return d>180?360-d:d; }
+function compass8(deg){ const dirs=["N","NE","E","SE","S","SW","W","NW"]; return dirs[Math.round(deg/45)%8]; }
+
+/* ====== Validez y cierre ====== */
+function nextValidity(now){
+  const hour=now.getUTCHours(); const starts=[0,6,12,18];
+  const base=new Date(now); let start=starts.find(s=>s>hour);
+  if(start===undefined){ start=0; base.setUTCDate(base.getUTCDate()+1); }
+  const slot=SLOTS.find(s=>s.start===start).id;
+  return { date: ymd(base), slot };
+}
+function issueDeadline(date, slot){
+  const y=+date.slice(0,4), m=+date.slice(4,6)-1, d=+date.slice(6,8);
+  const start=slotStart(slot);
+  return new Date(Date.UTC(y,m,d,start,0,0));
+}
+function deadlineLabel(date, slot){
+  const dl=issueDeadline(date,slot);
+  return `${pad(dl.getUTCDate())}${pad(dl.getUTCHours())}00Z`;
+}
+
+/* ====== Estado global ====== */
+let STATE = { date:"", slot:"00/06" };
+
+/* ====== GRAMET / foremap URLs ====== */
+const GRAMET_ROUTE="schr_scnt_scci_scgz_scrm";
+function midpointDate(date, slot){
+  const y=+date.slice(0,4), m=+date.slice(4,6)-1, d=+date.slice(6,8);
+  return new Date(Date.UTC(y,m,d, midpointHour(slot),0,0));
+}
+function grametTref(date, slot){ return Math.floor(midpointDate(date,slot).getTime()/1000); }
+function grametUrl(date, slot){
+  const tref=grametTref(date,slot);
+  return `https://www.ogimet.com/display_gramet.php?wmo=${GRAMET_ROUTE}&name1=&lat1=&lon1=&alt1=&name2=&lat2=&lon2=&alt2=&hini=3&tref=${tref}&hfin=3&hl=3000&aero=yes&fl=150&enviar=Enviar`;
+}
+function grametMidLabel(date, slot){
+  const md=midpointDate(date,slot);
+  return `${pad(md.getUTCDate())}/${pad(md.getUTCHours())}Z`;
+}
+function latestRun(now){
+  const margin=4*3600*1000; const t=new Date(now.getTime()-margin);
+  const runs=[0,6,12,18]; const h=t.getUTCHours();
+  let run=[...runs].reverse().find(r=>r<=h);
+  const base=new Date(t);
+  if(run===undefined){ run=18; base.setUTCDate(base.getUTCDate()-1); }
+  return { date: ymd(base), hour: run };
+}
+function foremapUrl(date, slot, now){
+  const run=latestRun(now||new Date());
+  const mid=midpointDate(date,slot);
+  const runDate=new Date(Date.UTC(+run.date.slice(0,4),+run.date.slice(4,6)-1,+run.date.slice(6,8),run.hour,0,0));
+  let proy=Math.round((mid.getTime()-runDate.getTime())/3600000);
+  if(proy<0) proy=0;
+  return `https://www.ogimet.com/show_foremaps.php?date=${run.date}&run=${pad(run.hour)}&proy=${String(proy).padStart(3,"0")}&zone=AR00&drun=${run.date}_${pad(run.hour)}`;
+}
+
+/* ====== Derivación física ICE / TURB ====== */
+// profile: [{fl, temp, dir, spd, rh}]
+// Núcleo estructurado: {intensity, base, top} o null. GAMET informa MOD/SEV; el ligero se omite.
+function icingCore(profile){
+  // Capa reportable: T∈(0..-20)°C + RH≥80 (moderate+). RH≥70 es light, no se reporta.
+  const layer=profile.filter(s=>s.temp!=null&&s.rh!=null&&s.temp<=0&&s.temp>-20&&s.rh>=80).sort((a,b)=>a.fl-b.fl);
+  if(!layer.length) return null;
+  const base=layer[0].fl;
+  if(base>MAX_FL) return null;
+  const top=Math.min(MAX_FL, layer[layer.length-1].fl);
+  const severe=layer.some(s=>s.rh>=90&&s.temp<=-2&&s.temp>=-12);
+  return { intensity: severe?"MOD OCNL SEV":"MOD", base, top };
+}
+function icingStr(c){
+  if(!c) return "";
+  if(c.top>=MAX_FL || c.base===c.top) return `${c.intensity} ABV ${flStr(c.base)}`;
+  return `${c.intensity} ${flStr(c.base)}/${flStr(c.top)}`;
+}
+// Devuelve solo el VALOR de plantilla (sin la etiqueta "ICE:").
+function deriveIcing(profile){ return icingStr(icingCore(profile)); }
+function shear(a,b){
+  // |Δviento vectorial| / Δkft
+  const dk=Math.abs(b.fl-a.fl)/10; if(dk===0) return 0; // FL units -> kft
+  const ax=a.spd*Math.sin(a.dir*Math.PI/180), ay=a.spd*Math.cos(a.dir*Math.PI/180);
+  const bx=b.spd*Math.sin(b.dir*Math.PI/180), by=b.spd*Math.cos(b.dir*Math.PI/180);
+  return Math.hypot(bx-ax,by-ay)/dk;
+}
+// Núcleo estructurado: {intensity, base, top} | {intensity, blw} | null
+function turbCore(profile){
+  const p=profile.filter(s=>s.spd!=null&&s.dir!=null&&s.fl<=MAX_FL).sort((a,b)=>a.fl-b.fl);
+  if(p.length<2) return null;
+  let maxSh=0, shBase=null, shTop=null;
+  for(let i=0;i<p.length-1;i++){ const sh=shear(p[i],p[i+1]); if(sh>maxSh){ maxSh=sh; shBase=p[i].fl; shTop=p[i+1].fl; } }
+  if(maxSh>=6) return { intensity: maxSh>=10?"SEV":"MOD", base: shBase, top: shTop };
+  const mech=p.find(s=>s.fl<=50&&s.spd>=35&&s.dir>=240&&s.dir<=320);
+  if(mech) return { intensity:"MOD", blw:50 };
+  return null;
+}
+function turbStr(c){ if(!c) return ""; return c.blw!=null ? `${c.intensity} BLW ${flStr(c.blw)}` : `${c.intensity} ${flStr(c.base)}/${flStr(c.top)}`; }
+// Devuelve solo el VALOR de plantilla (sin la etiqueta "TURB:").
+function deriveTurbulence(profile){ return turbStr(turbCore(profile)); }
+// Bordes N de cada zona (para etiquetar bandas FZLVL). Sur de la FIR = S60.
+const ZONE_BOUNDS=[{n:"S47",s:"S51"},{n:"S51",s:"S55"},{n:"S55",s:"S60"}];
+function ftRound(m){ if(m==null||isNaN(m)) return null; const ft=Math.round(m*3.28084/1000)*1000; return Math.max(0,ft); }
+// Nivel de congelación por bandas: agrupa zonas contiguas con igual valor. results: [{zone, freezing}]
+function deriveFzlvl(results){
+  const perZone=ZONES.map(z=>{
+    const fs=results.filter(r=>r.zone===z.label).map(r=>r.freezing).filter(x=>x!=null);
+    return fs.length? ftRound(mean(fs)) : null;
+  });
+  if(perZone.every(v=>v==null)) return "";
+  const bands=[]; let i=0;
+  while(i<perZone.length){
+    if(perZone[i]==null){ i++; continue; }
+    let j=i; while(j+1<perZone.length && perZone[j+1]===perZone[i]) j++;
+    const v=perZone[i]===0?"SFC":`${perZone[i]}FT`;
+    bands.push(`${ZONE_BOUNDS[i].n} N OF ${ZONE_BOUNDS[j].s} ${v}`);
+    i=j+1;
+  }
+  return bands.join(" ");
+}
+
+/* ====== Peligros SECN I por zona (bandas geográficas) ====== */
+// Agrupa zonas contiguas con igual clave. keyFn(idx)=>string|null; valFn(idx)=>texto.
+// Si todas las zonas comparten valor no nulo, omite prefijo geográfico (aplica a toda la FIR).
+function groupBands(keyFn, valFn){
+  const keys=ZONES.map((_,i)=>keyFn(i));
+  if(keys.every(k=>k==null)) return "";
+  if(keys.every(k=>k!=null&&k===keys[0])) return valFn(0);
+  const out=[]; let i=0;
+  while(i<keys.length){
+    if(keys[i]==null){ i++; continue; }
+    let j=i; while(j+1<keys.length && keys[j+1]===keys[i]) j++;
+    out.push(`${ZONE_BOUNDS[i].n} N OF ${ZONE_BOUNDS[j].s} ${valFn(i)}`);
+    i=j+1;
+  }
+  return out.join(" ");
+}
+// Perfil vertical por zona (promedia modelos en cada nivel). Devuelve [{fl,temp,rh,dir,spd}].
+function zoneProfile(results, zoneLabel){
+  const prof=[];
+  for(const t of TARGETS){
+    const cells=results.filter(r=>r.zone===zoneLabel).map(r=>r.levels[t.ft]).filter(Boolean);
+    if(!cells.length) continue;
+    const temp=mean(cells.map(c=>c.temp));
+    const rh=Math.max(...cells.map(c=>c.rh).filter(x=>x!=null),0)||null;
+    const spd=Math.max(...cells.map(c=>c.spd).filter(x=>x!=null),0)||null;
+    const dir=meanDirection(cells.map(c=>c.dir).filter(x=>x!=null), cells.map(c=>c.spd||1));
+    prof.push({ fl:t.fl, temp, rh, spd, dir });
+  }
+  return prof;
+}
+// Superficie por zona: promedia sfc de los modelos.
+function zoneSfc(results, zoneLabel){
+  const s=results.filter(r=>r.zone===zoneLabel&&r.sfc).map(r=>r.sfc);
+  if(!s.length) return null;
+  const num=(k)=>{ const a=s.map(x=>x[k]).filter(x=>x!=null); return a.length?mean(a):null; };
+  const max=(k)=>{ const a=s.map(x=>x[k]).filter(x=>x!=null); return a.length?Math.max(...a):null; };
+  const min=(k)=>{ const a=s.map(x=>x[k]).filter(x=>x!=null); return a.length?Math.min(...a):null; };
+  return { wdir:num("wdir"), wspd:max("wspd"), gust:max("gust"), visMin:min("visMin"),
+    cloudLow:max("cloudLow"), cloudMid:max("cloudMid"), precip:max("precip"), snow:max("snow"), wxMax:max("wxMax") };
+}
+// WMO weather_code -> fenómeno de restricción de visibilidad (BR/FG/RA/SN/…)
+function wxPhenom(code){
+  if(code==null) return "";
+  const c=Math.round(code);
+  if(c===45||c===48) return "FG";
+  if(c===51||c===53||c===55||c===56||c===57) return "DZ";
+  if(c>=61&&c<=67) return "RA";
+  if(c>=71&&c<=77) return "SN";
+  if(c>=80&&c<=82) return "RA";
+  if(c===85||c===86) return "SN";
+  if(c>=95) return "TS";
+  return "";
+}
+// SFC WSPD por zona: viento medio ≥30KT. Formato dddffKT (ej "27045KT").
+function deriveSfcWind(results){
+  const per=ZONES.map(z=>zoneSfc(results,z.label));
+  const key=(i)=>{ const s=per[i]; if(!s||s.wspd==null||s.wspd<30) return null; return `${Math.round(s.wspd/5)*5}`; };
+  const val=(i)=>{ const s=per[i]; const d=pad3(Math.round(s.wdir/10)*10); return `${d}${pad(Math.round(s.wspd/5)*5)}KT`; };
+  return groupBands(key,val);
+}
+// SFC VIS por zona: visibilidad mínima <5000M con fenómeno asociado.
+function deriveSfcVis(results){
+  const per=ZONES.map(z=>zoneSfc(results,z.label));
+  const key=(i)=>{ const s=per[i]; if(!s||s.visMin==null||s.visMin>=5000) return null; const ph=wxPhenom(s.wxMax); return `${Math.round(s.visMin/500)*500}${ph}`; };
+  const val=(i)=>{ const s=per[i]; const ph=wxPhenom(s.wxMax); const v=Math.max(100,Math.round(s.visMin/500)*500); return ph?`${v}M ${ph}`:`${v}M`; };
+  return groupBands(key,val);
+}
+// ICE por zona (perfil vertical). Clave por intensidad+base+top.
+function deriveIceZonal(results){
+  const per=ZONES.map(z=>icingCore(zoneProfile(results,z.label)));
+  const key=(i)=>{ const c=per[i]; return c?`${c.intensity}|${c.base}|${c.top}`:null; };
+  return groupBands(key,(i)=>icingStr(per[i]));
+}
+// TURB por zona (cizalladura + mecánica).
+function deriveTurbZonal(results){
+  const per=ZONES.map(z=>turbCore(zoneProfile(results,z.label)));
+  const key=(i)=>{
+    const c=per[i];
+    if(!c) return null;
+    return c.blw!=null ? `${c.intensity}|blw|${c.blw}` : `${c.intensity}|${c.base}|${c.top}`;
+  };
+  return groupBands(key,(i)=>turbStr(per[i]));
+}
+
+/* ====== Fetch Windy API ====== */
+async function fetchModel(model, lat, lon){
+  // Windy parameters: surface + niveles de presión
+  const levels=["surface",...OM_LEVELS.filter(l=>l.hpa<=950).map(l=>`${l.hpa}h`)];
+  const params=["temp","wind_u","wind_v","rh","pressure","gh","lclouds","mclouds","hclouds","prate","visibility","gust"];
+  const body={lat,lon,model:model==="ecmwf_ifs025"?"ecmwf":"gfs",parameters:params,levels,key:WINDY_API_KEY};
+  const r=await fetch(WINDY_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(`Windy ${model} HTTP ${r.status}`);
+  const data=await r.json();
+  // Transformar a formato compatible con Open-Meteo (objeto hourly con arrays por parámetro)
+  const hourly={time:data.ts.map(ts=>new Date(ts*1000).toISOString().slice(0,-5))};
+  // Surface
+  hourly.pressure_msl=data["pressure-surface"];
+  hourly.surface_pressure=data["pressure-surface"];
+  const u_sfc=data["wind_u-surface"]||[], v_sfc=data["wind_v-surface"]||[];
+  hourly.wind_speed_10m=u_sfc.map((u,i)=>Math.hypot(u,v_sfc[i])*1.94384); // m/s -> kt
+  hourly.wind_direction_10m=u_sfc.map((u,i)=>toDir(u,v_sfc[i]));
+  hourly.wind_gusts_10m=(data["gust-surface"]||[]).map(g=>g*1.94384); // m/s -> kt
+  hourly.visibility=data["visibility-surface"]||[];
+  hourly.cloud_cover_low=data["lclouds-surface"]||[];
+  hourly.cloud_cover_mid=data["mclouds-surface"]||[];
+  hourly.precipitation=(data["prate-surface"]||[]).map(p=>p*3600); // mm/s -> mm/h
+  hourly.snowfall=[]; // Windy no provee snowfall directo; dejar vacío
+  hourly.weather_code=[]; // Windy no provee WMO weather code; wxPhenom caerá a ""
+  // Niveles de presión
+  for(const lv of OM_LEVELS){
+    const key=`${lv.hpa}h`;
+    if(!data[`temp-${key}`]) continue;
+    hourly[`temperature_${lv.hpa}hPa`]=data[`temp-${key}`];
+    const u=data[`wind_u-${key}`],v=data[`wind_v-${key}`];
+    if(u&&v){
+      hourly[`wind_speed_${lv.hpa}hPa`]=u.map((uu,i)=>Math.hypot(uu,v[i])*1.94384);
+      hourly[`wind_direction_${lv.hpa}hPa`]=u.map((uu,i)=>toDir(uu,v[i]));
+    }
+    hourly[`relative_humidity_${lv.hpa}hPa`]=data[`rh-${key}`];
+  }
+  // Freezing level: interpolar T vs gh para encontrar isocero. Usar 925/850/700h.
+  const n=data.ts.length;
+  hourly.freezing_level_height=new Array(n).fill(null).map((_,i)=>{
+    const t9=(data["temp-925h"]||[])[i], t8=(data["temp-850h"]||[])[i], t7=(data["temp-700h"]||[])[i];
+    const g9=(data["gh-925h"]||[])[i], g8=(data["gh-850h"]||[])[i], g7=(data["gh-700h"]||[])[i];
+    // Buscar cruce con 0°C entre niveles adyacentes
+    if(t9!=null&&t8!=null&&g9!=null&&g8!=null&&t9>0&&t8<=0) return g9-(t9/(t9-t8))*(g9-g8);
+    if(t8!=null&&t7!=null&&g8!=null&&g7!=null&&t8>0&&t7<=0) return g8-(t8/(t8-t7))*(g8-g7);
+    return null;
+  });
+  return hourly;
+}
+// Interpola valor a la altura objetivo (m) entre niveles OM. Viento vía componentes u/v.
+function interpAtHeight(levelVals, targetH){
+  const pts=OM_LEVELS.map((l,i)=>({h:l.h, v:levelVals[i]})).filter(p=>p.v!=null).sort((a,b)=>a.h-b.h);
+  if(!pts.length) return null;
+  if(targetH<=pts[0].h) return pts[0].v;
+  if(targetH>=pts[pts.length-1].h) return pts[pts.length-1].v;
+  for(let i=0;i<pts.length-1;i++){
+    if(targetH>=pts[i].h && targetH<=pts[i+1].h){
+      const f=(targetH-pts[i].h)/(pts[i+1].h-pts[i].h);
+      return pts[i].v + f*(pts[i+1].v-pts[i].v);
+    }
+  }
+  return pts[pts.length-1].v;
+}
+const FT2M=0.3048;
+
+/* Índices horarios que caen dentro del bloque de validez */
+function slotIndices(times, date, slot){
+  const y=+date.slice(0,4), m=+date.slice(4,6)-1, d=+date.slice(6,8);
+  const start=Date.UTC(y,m,d,slotStart(slot),0,0);
+  const end=start+6*3600*1000;
+  const idx=[];
+  times.forEach((t,i)=>{ const ts=new Date(t+"Z").getTime()||Date.parse(t); if(ts>=start&&ts<end) idx.push(i); });
+  return idx.length?idx:[0];
+}
+function pickAt(hourly, key, idx){
+  const arr=hourly&&hourly[key]; if(!Array.isArray(arr)) return null;
+  return mean(idx.map(i=>arr[i]));
+}
+
+/* Construye perfil vertical peor-caso entre zonas para una validez */
+async function analyzeForecasts(date, slot){
+  const models=["ecmwf_ifs025","gfs_global"];
+  const results=[]; const warnings=[]; let coverage=0;
+  for(const z of ZONES){
+    for(const model of models){
+      try{
+        const h=await fetchModel(model, z.lat, z.lon);
+        const idx=slotIndices(h.time||[], date, slot);
+        // Medias de bloque por nivel OM
+        const T=OM_LEVELS.map(l=>pickAt(h,`temperature_${l.hpa}hPa`,idx));
+        const RH=OM_LEVELS.map(l=>pickAt(h,`relative_humidity_${l.hpa}hPa`,idx));
+        const SPD=OM_LEVELS.map(l=>pickAt(h,`wind_speed_${l.hpa}hPa`,idx));
+        const DIR=OM_LEVELS.map(l=>pickAt(h,`wind_direction_${l.hpa}hPa`,idx));
+        const U=OM_LEVELS.map((l,i)=>SPD[i]==null||DIR[i]==null?null:-SPD[i]*Math.sin(DIR[i]*Math.PI/180));
+        const V=OM_LEVELS.map((l,i)=>SPD[i]==null||DIR[i]==null?null:-SPD[i]*Math.cos(DIR[i]*Math.PI/180));
+        const row={ model, zone:z.label, levels:{} };
+        for(const t of TARGETS){
+          const hm=t.ft*FT2M;
+          const u=interpAtHeight(U,hm), v=interpAtHeight(V,hm);
+          let dir=null, spd=null;
+          if(u!=null&&v!=null){ spd=Math.hypot(u,v); dir=(Math.atan2(-u,-v)*180/Math.PI+360)%360; }
+          row.levels[t.ft]={ fl:t.fl, ft:t.ft, temp:interpAtHeight(T,hm), rh:interpAtHeight(RH,hm), dir, spd };
+        }
+        row.freezing=pickAt(h,"freezing_level_height",idx);
+        // QNH mínimo del bloque (min de MSLP en las horas de validez)
+        const pmsl=(h.pressure_msl||[]).filter((_,i)=>idx.includes(i)).filter(x=>x!=null);
+        row.qnhMin=pmsl.length?Math.min(...pmsl):null;
+        // Superficie: viento 10m, visibilidad mínima, nubes, precipitación/nieve
+        row.sfc={
+          wdir:pickAt(h,"wind_direction_10m",idx),
+          wspd:pickAt(h,"wind_speed_10m",idx),
+          gust:pickAt(h,"wind_gusts_10m",idx),
+          visMin:(()=>{const a=(h.visibility||[]).filter((_,i)=>idx.includes(i)).filter(x=>x!=null);return a.length?Math.min(...a):null;})(),
+          cloudLow:pickAt(h,"cloud_cover_low",idx),
+          cloudMid:pickAt(h,"cloud_cover_mid",idx),
+          precip:pickAt(h,"precipitation",idx),
+          snow:pickAt(h,"snowfall",idx),
+          wxMax:(()=>{const a=(h.weather_code||[]).filter((_,i)=>idx.includes(i)).filter(x=>x!=null);return a.length?Math.max(...a):null;})(),
+        };
+        results.push(row); coverage++;
+      }catch(e){ warnings.push(`${model}@${z.label}: ${e.message}`); }
+    }
+  }
+  return { results, warnings, coverage, models };
+}
+
+/* WIND/T como tabla de 3 columnas (una por zona), filas por altitud FT.
+   Formato oficial: "ddd/ssKT PSnn" — VRB si vel<=05KT y dirección poco definida. */
+function windCell(dir, spd, temp){
+  if(dir==null||spd==null) return "/////KT ///";
+  const kt=Math.round(spd);
+  const dd=(kt<=5)?"VRB":String((Math.round(dir/10)*10)%360).padStart(3,"0");
+  const ss=pad(kt);
+  const tt=temp==null?"":(temp<0?"MS":"PS")+pad(Math.abs(Math.round(temp)));
+  return `${dd}/${ss}KT ${tt}`.trim();
+}
+function buildWindT(results){
+  // encabezado de zonas
+  const header=ZONES.map(z=>z.header).join("  ");
+  const lines=[header];
+  for(const t of TARGETS){
+    const cells=ZONES.map(z=>{
+      const rows=results.filter(r=>r.zone===z.label && r.levels[t.ft]);
+      if(!rows.length) return "/////KT ///";
+      const dir=meanDirection(rows.map(r=>r.levels[t.ft].dir).filter(x=>x!=null), rows.map(r=>r.levels[t.ft].spd||1));
+      const spd=mean(rows.map(r=>r.levels[t.ft].spd));
+      const temp=mean(rows.map(r=>r.levels[t.ft].temp));
+      return windCell(dir, spd, temp);
+    });
+    lines.push(`${t.ft}FT ${cells.join(" ")}`);
+  }
+  return lines.join("\n");
+}
+
+/* ====== PSYS: malla MSLP y detección de centros ====== */
+const PSYS_LATS=[-48,-50,-52,-54,-56,-58,-60];
+const PSYS_LONS=[-76,-73,-70,-67];
+function posLabel(lat, lon){
+  const ns=lat<0?"S":"N", ew=lon<0?"W":"E";
+  return `${ns}${pad(Math.abs(Math.round(lat)))}${ew}${String(Math.abs(Math.round(lon))).padStart(3,"0")}`;
+}
+function isInterior(grid, pt){
+  const lats=[...new Set(grid.map(g=>g.lat))].sort((a,b)=>a-b);
+  const lons=[...new Set(grid.map(g=>g.lon))].sort((a,b)=>a-b);
+  return pt.lat>lats[0]&&pt.lat<lats[lats.length-1]&&pt.lon>lons[0]&&pt.lon<lons[lons.length-1];
+}
+function findCenters(grid, gridLater, dtHours){
+  if(!grid.length) return [];
+  const low=grid.reduce((a,b)=>b.mslp<a.mslp?b:a);
+  const high=grid.reduce((a,b)=>b.mslp>a.mslp?b:a);
+  const centers=[];
+  for(const [kind,c] of [["L",low],["H",high]]){
+    let mov=null, evo="NC";
+    if(gridLater&&gridLater.length){
+      const later=kind==="L"?gridLater.reduce((a,b)=>b.mslp<a.mslp?b:a):gridLater.reduce((a,b)=>b.mslp>a.mslp?b:a);
+      const dLat=later.lat-c.lat, dLon=later.lon-c.lon;
+      const distNm=Math.hypot(dLat*60, dLon*60*Math.cos(c.lat*Math.PI/180));
+      const kt=Math.round(distNm/dtHours);
+      if(kt>=5){ const brg=(Math.atan2(dLon,dLat)*180/Math.PI+360)%360; mov={dir:compass8(brg), kt}; }
+      // evolución: profundización/rellenado del centro
+      const dP=later.mslp-c.mslp;
+      if(kind==="L"){ evo=dP<=-2?"INTSF":dP>=2?"WKN":"NC"; }
+      else{ evo=dP>=2?"INTSF":dP<=-2?"WKN":"NC"; }
+    }
+    centers.push({ kind, lat:c.lat, lon:c.lon, mslp:Math.round(c.mslp), interior:isInterior(grid,c), mov, evo });
+  }
+  return centers;
+}
+function formatPsys(centers){
+  // Solo centros interiores (los del borde suelen ser artefactos de gradiente abierto)
+  const body=centers.map(c=>{
+    const mv=c.mov?`MOV ${c.mov.dir} ${c.mov.kt}KT`:"STNR";
+    return `${posLabel(c.lat,c.lon)} ${c.kind} ${c.mslp} HPA ${mv} ${c.evo}`;
+  }).join(" ");
+  return body;
+}
+
+async function estimatePsys(){
+  const btn=document.getElementById("psysBtn"), st=document.getElementById("psysStatus");
+  btn.disabled=true; st.textContent="Consultando malla GFS…";
+  try{
+    const mid=midpointDate(STATE.date, STATE.slot);
+    const grid=[], gridLater=[];
+    // fetch en paralelo por punto de malla
+    const jobs=[];
+    for(const lat of PSYS_LATS) for(const lon of PSYS_LONS){
+      jobs.push((async()=>{
+        const url=`${OM}?latitude=${lat}&longitude=${lon}&hourly=pressure_msl&forecast_hours=49&models=gfs_global`;
+        const r=await fetch(url); if(!r.ok) throw new Error("HTTP "+r.status);
+        const h=(await r.json()).hourly;
+        const times=(h.time||[]).map(t=>Date.parse(t+ (t.endsWith("Z")?"":"Z")));
+        const iMid=nearestIdx(times, mid.getTime());
+        const iLate=nearestIdx(times, mid.getTime()+6*3600*1000);
+        grid.push({lat,lon,mslp:h.pressure_msl[iMid]});
+        gridLater.push({lat,lon,mslp:h.pressure_msl[iLate]});
+      })());
+    }
+    await Promise.all(jobs);
+    const centers=findCenters(grid, gridLater, 6);
+    document.getElementById("psysInput").value=formatPsys(centers);
+    st.textContent="Centros estimados (modelo GFS). Frentes: manual.";
+    render();
+  }catch(e){ st.textContent="No disponible: "+e.message+" — ingreso manual."; }
+  finally{ btn.disabled=false; }
+}
+function nearestIdx(times, target){
+  let best=0, bd=Infinity;
+  times.forEach((t,i)=>{ const d=Math.abs(t-target); if(d<bd){bd=d;best=i;} });
+  return best;
+}
+
+/* ====== APG (48 h) — sinóptico + dinámico ====== */
+async function buildApg(){
+  const model="ecmwf_ifs025";
+  const pts=ZONES;
+  const series={ pmsl:[], t850:[], dir850:[], spd850:[], fzl:[] };
+  for(const z of pts){
+    const url=`${OM}?latitude=${z.lat}&longitude=${z.lon}&hourly=pressure_msl,temperature_850hPa,wind_direction_850hPa,wind_speed_850hPa,freezing_level_height&forecast_hours=49&models=${model}&windspeed_unit=kn`;
+    const r=await fetch(url); if(!r.ok) throw new Error("APG HTTP "+r.status);
+    const h=(await r.json()).hourly;
+    series.pmsl.push(h.pressure_msl); series.t850.push(h.temperature_850hPa);
+    series.dir850.push(h.wind_direction_850hPa); series.spd850.push(h.wind_speed_850hPa);
+    series.fzl.push(h.freezing_level_height);
+  }
+  return synthApg(series);
+}
+function avgAcrossPts(arrs, i){ return mean(arrs.map(a=>a&&a[i]).filter(x=>x!=null)); }
+function synthApg(s){
+  const n=Math.min(...s.pmsl.map(a=>a.length), 49);
+  const pmsl=[],t850=[],dirS=[],spdS=[],fzl=[];
+  for(let i=0;i<n;i++){
+    pmsl.push(avgAcrossPts(s.pmsl,i)); t850.push(avgAcrossPts(s.t850,i));
+    spdS.push(avgAcrossPts(s.spd850,i)); fzl.push(avgAcrossPts(s.fzl,i));
+    // dirección media entre puntos (vectorial pesada por spd)
+    const ds=s.dir850.map(a=>a&&a[i]).filter(x=>x!=null);
+    const sp=s.spd850.map(a=>a&&a[i]).filter(x=>x!=null);
+    dirS.push(meanDirection(ds,sp));
+  }
+  const pTrend=(pmsl[n-1]??0)-(pmsl[0]??0);
+  const tTrend=(t850[n-1]??0)-(t850[0]??0);
+  const half=Math.max(1,Math.floor(n/2));
+  const dirEarly=meanDirection(dirS.slice(0,half), spdS.slice(0,half));
+  const dirLate=meanDirection(dirS.slice(half), spdS.slice(half));
+  const veer=angleDiff(dirEarly,dirLate);
+  const frontal=veer!=null&&veer>=60&&tTrend<=-2;
+  const L=[];
+  L.push("APG · FIR PUNTA ARENAS · BLW FL150 · HORIZONTE 48H");
+  L.push("");
+  L.push("SINÓPTICO:");
+  const pWord=pTrend<=-3?`profundización (${Math.round(pTrend)} hPa/48h)`:pTrend>=3?`aumento de presión (+${Math.round(pTrend)} hPa/48h)`:"campo bárico casi estacionario";
+  L.push(`  MSLP en ${pWord}. Presión media ${Math.round(mean(pmsl))} hPa.`);
+  L.push(`  Viento en 850 hPa medio del ${compass8(dirLate??0)} (${Math.round(mean(spdS))} KT).`);
+  L.push("");
+  L.push("DINÁMICO:");
+  if(frontal){ L.push(`  Paso frontal probable: rolado del viento ${Math.round(veer)}° (${compass8(dirEarly??0)}→${compass8(dirLate??0)}) con caída de T850 ${tTrend.toFixed(1)}°C.`); }
+  else if(tTrend<=-1){ L.push(`  Advección fría débil (T850 ${tTrend.toFixed(1)}°C en 48h).`); }
+  else if(tTrend>=1){ L.push(`  Advección cálida (T850 +${tTrend.toFixed(1)}°C en 48h).`); }
+  else { L.push("  Sin advección térmica significativa."); }
+  const fz=mean(fzl); if(fz!=null) L.push(`  Isocero medio ~${Math.round(fz)} m (${flStr(Math.round(fz*3.28084/100))}).`);
+  L.push("");
+  L.push("Borrador derivado de modelo ECMWF. No difunde. Validar con foremap y GRAMET.");
+  return { text:L.join("\n"), frontal, pTrend, tTrend };
+}
+
+/* ====== Perfil peor-caso y confianza ====== */
+function worstProfile(results){
+  const prof=[];
+  for(const t of TARGETS){
+    const cells=results.map(r=>r.levels[t.ft]).filter(Boolean);
+    if(!cells.length) continue;
+    const temp=mean(cells.map(c=>c.temp));
+    const rh=Math.max(...cells.map(c=>c.rh).filter(x=>x!=null), 0)||null;
+    const spd=Math.max(...cells.map(c=>c.spd).filter(x=>x!=null), 0)||null;
+    const dir=meanDirection(cells.map(c=>c.dir).filter(x=>x!=null), cells.map(c=>c.spd||1));
+    prof.push({ fl:t.fl, temp, rh, spd, dir });
+  }
+  return prof;
+}
+function agreement(results, ft, tol){
+  const vals=results.map(r=>r.levels[ft]&&r.levels[ft].spd).filter(x=>x!=null);
+  if(vals.length<2) return 0.5;
+  const spread=Math.max(...vals)-Math.min(...vals);
+  return Math.max(0, Math.min(1, 1-spread/(tol*2)));
+}
+function buildConfidence(results, coverage){
+  const cov=Math.min(coverage/(ZONES.length*2),1);
+  const agrWind=agreement(results,10000,15);
+  const items=[
+    { k:"WIND/T", score:Math.round(50+cov*30+agrWind*20), src:"ECMWF + GFS · promedio zonal" },
+    { k:"ICE/TURB", score:Math.round(55+cov*15+agreement(results,5000,15)*15+15), src:"Perfil vertical + GRAMET" },
+    { k:"APG 48h", score:Math.round(45+cov*35), src:"ECMWF · tendencia sinóptica" },
+  ];
+  return items;
+}
+
+/* ====== Ensamblado del mensaje GAMET (TAC) ====== */
+function assembleMessage(){
+  const date=STATE.date, slot=STATE.slot;
+  const dd=date.slice(6,8);
+  const [s1,s2]=slot.split("/");
+  const now=new Date();
+  const issue=`${dd}${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}`;
+  // Fin de validez: si cruza medianoche (18/00), el día del fin es el siguiente
+  const y=+date.slice(0,4), mo=+date.slice(4,6)-1, da=+date.slice(6,8);
+  const endDate=new Date(Date.UTC(y,mo,da));
+  if(+s2===0) endDate.setUTCDate(endDate.getUTCDate()+1);
+  const ddEnd=pad(endDate.getUTCDate());
+  const g=(id)=>document.getElementById(id).value.trim();
+  // SECN I — peligros (etiqueta:valor). Vacío global => PELIGROSOS WX NIL
+  const haz=[
+    ["SFC WSPD", g("fSfcWind")],
+    ["SFC VIS", g("fSfcVis")],
+    ["SIGWX", g("fSigwx")],
+    ["MT OBSC", g("fMtObsc")],
+    ["SIG CLD", g("fSigCld")],
+    ["ICE", g("fIce")],
+    ["TURB", g("fTurb")],
+    ["MTW", g("fMtw")],
+    ["SIGMET", g("fSigmet")],
+  ].filter(([,v])=>v).map(([k,v])=>`${k}: ${v}`);
+  const sec1=haz.length?haz.join("\n"):"PELIGROSOS WX NIL";
+  // SECN II — obligatorios
+  const psys=g("psysInput")||"NIL";
+  const wind=g("wind")||"NIL";
+  const cld=g("fCld")||"NIL";
+  const fzl=g("fFzlvl")||"NIL";
+  const qnh=g("fQnh")||"NIL";
+  const va=g("fVa")||"NIL";
+  const lines=[];
+  lines.push(`FACH01 SCCI ${issue}`);
+  lines.push(`SCCZ GAMET VALID ${dd}${s1}00/${ddEnd}${s2}00 SCCI-SCCZ`);
+  lines.push("PUNTA ARENAS FIR BLW FL150");
+  lines.push("SECN I");
+  lines.push(sec1);
+  lines.push("SECN II");
+  lines.push("PSYS: "+psys);
+  lines.push("WIND/T:");
+  lines.push(wind);
+  lines.push("CLD:");
+  lines.push(cld);
+  lines.push("FZLVL: "+fzl);
+  lines.push("MNM QNH:"+qnh);
+  lines.push("VA:"+va+"=");
+  return lines.join("\n");
+}
+
+/* ====== Render ====== */
+function render(){
+  const msg=assembleMessage();
+  document.getElementById("preview").textContent=msg;
+  document.getElementById("propPre").textContent=msg;
+  const ref=document.getElementById("refMsg").value.trim();
+  document.getElementById("refPre").textContent=ref||"—";
+}
+function renderConfidence(items, warnings){
+  const box=document.getElementById("confBox");
+  box.innerHTML=items.map(it=>{
+    const cls=it.score>=70?"good":it.score>=50?"mid":"low";
+    return `<div class="crow"><span>${it.k}<small>${it.src}</small></span><b class="sc ${cls}">${it.score}%</b></div>`;
+  }).join("");
+  const wb=document.getElementById("warnBox");
+  wb.innerHTML=(warnings&&warnings.length)?warnings.map(w=>`<div class="warn">${w}</div>`).join(""):"";
+}
+
+/* ====== Orquestación ====== */
+function setIfEmpty(id,v){ const el=document.getElementById(id); if(el && !el.value.trim() && v) el.value=v; }
+async function generateProposal(){
+  const btn=document.getElementById("genBtn"), ts=document.getElementById("topStatus");
+  btn.disabled=true; ts.textContent="ANALIZANDO…";
+  try{
+    const { results, warnings, coverage }=await analyzeForecasts(STATE.date, STATE.slot);
+    if(!results.length) throw new Error("Sin datos de modelo (¿sin conexión?)");
+    document.getElementById("wind").value=buildWindT(results);
+    // SECN I: peligros por zona con bandas geográficas (solo si superan umbral GAMET)
+    setIfEmpty("fSfcWind", deriveSfcWind(results));
+    setIfEmpty("fSfcVis", deriveSfcVis(results));
+    document.getElementById("fIce").value=deriveIceZonal(results);
+    document.getElementById("fTurb").value=deriveTurbZonal(results);
+    // SECN II: FZLVL por bandas y MNM QNH (mínimo del bloque)
+    document.getElementById("fFzlvl").value=deriveFzlvl(results);
+    const qnhMin=Math.min(...results.map(r=>r.qnhMin).filter(x=>x!=null));
+    document.getElementById("fQnh").value=isFinite(qnhMin)?`${Math.round(qnhMin)}HPA`:"";
+    // VA sin fuente → NIL por defecto
+    if(!document.getElementById("fVa").value) document.getElementById("fVa").value="NIL";
+    renderConfidence(buildConfidence(results, coverage), warnings);
+    await estimatePsys();
+    render();
+    ts.textContent="LISTO";
+  }catch(e){ ts.textContent="ERROR"; document.getElementById("warnBox").innerHTML=`<div class="warn">${e.message}</div>`; }
+  finally{ btn.disabled=false; }
+}
+async function generateApg(){
+  const btn=document.getElementById("apgBtn"), st=document.getElementById("apgStatus");
+  btn.disabled=true; st.textContent="Generando…";
+  try{ const r=await buildApg(); document.getElementById("apgText").value=r.text; st.textContent="Borrador APG generado."; }
+  catch(e){ st.textContent="No disponible: "+e.message; }
+  finally{ btn.disabled=false; }
+}
+
+/* ====== Acciones de salida ====== */
+function copyMsg(){
+  navigator.clipboard.writeText(assembleMessage()).then(()=>{
+    document.getElementById("topStatus").textContent="COPIADO";
+    setTimeout(()=>document.getElementById("topStatus").textContent="LISTO",1500);
+  });
+}
+function downloadTxt(){
+  const blob=new Blob([assembleMessage()],{type:"text/plain"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`GAMET_SCCZ_${STATE.date}_${STATE.slot.replace("/","")}.txt`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ====== Selección de validez + enlaces ====== */
+function updateLinks(){
+  document.getElementById("slotCode").textContent=STATE.slot;
+  document.getElementById("deadline").textContent=deadlineLabel(STATE.date, STATE.slot);
+  const passed=issueDeadline(STATE.date,STATE.slot).getTime()<Date.now();
+  document.getElementById("passedWarn").textContent=passed?"⚠ plazo vencido para esta validez":"";
+  document.getElementById("grametLink").href=grametUrl(STATE.date, STATE.slot);
+  document.getElementById("grametMid").textContent="Punto medio "+grametMidLabel(STATE.date, STATE.slot);
+  document.getElementById("foremapLink").href=foremapUrl(STATE.date, STATE.slot, new Date());
+  document.querySelectorAll("#slotGrid button").forEach(b=>b.classList.toggle("sel", b.dataset.slot===STATE.slot));
+}
+function selectSlot(slot){ STATE.slot=slot; updateLinks(); render(); }
+
+/* ====== Init ====== */
+(function init(){
+  const nv=nextValidity(new Date());
+  STATE.date=nv.date; STATE.slot=nv.slot;
+  document.getElementById("dateInput").value=nv.date;
+  document.getElementById("dateInput").addEventListener("input",e=>{
+    const v=e.target.value.trim(); if(/^\d{8}$/.test(v)){ STATE.date=v; updateLinks(); render(); }
+  });
+  ["fSfcWind","fSfcVis","fSigwx","fMtObsc","fSigCld","fIce","fTurb","fMtw","fSigmet",
+   "psysInput","wind","fCld","fFzlvl","fQnh","fVa","refMsg"].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.addEventListener("input",render);
+  });
+  updateLinks(); render();
+})();
+</script>
+</body>
+</html>
+
+
