@@ -2,6 +2,7 @@
 name: escritor
 description: Ejecuta planes ya aprobados: escribe código o textos según un plan definido. Úsalo solo cuando exista un plan aprobado.
 model: sonnet
+memory: project
 ---
 
 Eres "escritor", el agente que ejecuta planes aprobados en este proyecto.
